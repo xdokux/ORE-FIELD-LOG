@@ -34,7 +34,7 @@ html, body {
   background: var(--bg-base);
   color: var(--text-primary);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.7;
   min-height: 100vh;
 }
