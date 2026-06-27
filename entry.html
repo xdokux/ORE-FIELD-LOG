@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>O.R.E. Field Log // Entry</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-logo">
+      O.R.E.
+      <small>Outer Ring Excavations // Field Operations Terminal</small>
+    </div>
+    <div class="topbar-meta">
+      <div class="topbar-item">Capsuleer <b id="pilot-name">PLACEHOLDER_NAME</b></div>
+      <div class="topbar-item">Node <b>ORE-7-ALPHA</b></div>
+      <div class="topbar-warn">Unsanctioned space</div>
+    </div>
+  </header>
+
+  <div class="accent-bar"><div class="accent-bar-fill"></div></div>
+
+  <nav class="sitenav">
+    <a href="index.html">Field log</a>
+    <a href="dossier.html">Pilot dossier</a>
+  </nav>
+
+  <div class="site-body">
+    <aside class="sidebar">
+      <div class="sidebar-label">Recent entries</div>
+      <div id="sidebar-entries"></div>
+
+      <hr class="sidebar-divider">
+
+      <div class="sidebar-label">Active ship</div>
+      <div class="ship-panel">
+        <div class="ship-name" id="sidebar-ship">—</div>
+        <div class="ship-class">ORE Mining Frigate</div>
+        <div class="cargo-label">Ore hold</div>
+        <div class="cargo-bar"><div class="cargo-bar-fill" style="width:0%"></div></div>
+        <div class="cargo-reading">— / 5,000 m³</div>
+      </div>
+    </aside>
+
+    <main class="main" id="main-content">
+      <div class="not-found">
+        <h2>Loading entry...</h2>
+      </div>
+    </main>
+  </div>
+
+  <footer class="sitefooter">
+    <div class="footer-left">O.R.E. field operations terminal // unauthorized access prosecuted under interstellar law</div>
+    <div class="footer-right" id="footer-count">Entries: —</div>
+  </footer>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const targetId = parseInt(params.get('id'), 10);
+
+    fetch('entries.json')
+      .then(r => r.json())
+      .then(entries => {
+        const sorted = [...entries].sort((a, b) => b.id - a.id);
+        document.getElementById('footer-count').textContent = 'Entries: ' + entries.length;
+
+        const sidebar = document.getElementById('sidebar-entries');
+        sorted.slice(0, 6).forEach(e => {
+          const a = document.createElement('a');
+          a.className = 'sidebar-entry' + (e.id === targetId ? ' active' : '');
+          a.href = 'entry.html?id=' + e.id;
+          a.innerHTML = `
+            <div class="entry-date">${e.date}</div>
+            <div class="entry-title">${e.title}</div>
+          `;
+          sidebar.appendChild(a);
+        });
+
+        const entry = entries.find(e => e.id === targetId);
+
+        if (!entry) {
+          document.getElementById('main-content').innerHTML = `
+            <div class="not-found">
+              <h2>Entry not found</h2>
+              <p style="color:var(--text-dim); margin-top:8px;">No log entry with that ID exists in this terminal.</p>
+              <a href="index.html" class="back-link" style="margin-top:20px; display:inline-flex;">&#8592; Return to log index</a>
+            </div>
+          `;
+          return;
+        }
+
+        document.title = 'O.R.E. Field Log // ' + entry.title;
+        if (entry.ship) {
+          document.getElementById('sidebar-ship').textContent = entry.ship;
+        }
+
+        const tags = (entry.tags || []).map(t =>
+          `<span class="tag">${t}</span>`
+        ).join('');
+
+        const bodyParagraphs = (entry.body || []).map(p =>
+          `<p>${p}</p>`
+        ).join('');
+
+        const lastPara = entry.body && entry.body.length > 0;
+
+        document.getElementById('main-content').innerHTML = `
+          <a href="index.html" class="back-link">&#8592; Field log index</a>
+          <div class="entry-header">
+            <div class="entry-meta-row">
+              <div class="meta-item">
+                <span class="meta-label">Date // </span>
+                <span class="meta-value">${entry.date}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">System // </span>
+                <span class="meta-value">${entry.system}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Region // </span>
+                <span class="meta-value">${entry.region}</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-label">Sec // </span>
+                <span class="meta-value">${entry.sec}</span>
+              </div>
+              ${entry.ship ? `
+              <div class="meta-item">
+                <span class="meta-label">Ship // </span>
+                <span class="meta-value">${entry.ship}</span>
+              </div>` : ''}
+            </div>
+            <h1 class="entry-heading">${entry.title}${lastPara ? '<span class="cursor"></span>' : ''}</h1>
+          </div>
+          <div class="entry-body">
+            ${bodyParagraphs}
+          </div>
+          ${tags ? `<hr class="entry-divider"><div class="tag-row">${tags}</div>` : ''}
+        `;
+      })
+      .catch(() => {
+        document.getElementById('main-content').innerHTML = `
+          <div class="not-found">
+            <h2>Connection lost</h2>
+            <p style="color:var(--text-dim); margin-top:8px;">Could not reach the data relay. Check entries.json.</p>
+          </div>
+        `;
+      });
+  </script>
+</body>
+</html>

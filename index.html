@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>O.R.E. Field Log // PLACEHOLDER_NAME</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-logo">
+      O.R.E.
+      <small>Outer Ring Excavations // Field Operations Terminal</small>
+    </div>
+    <div class="topbar-meta">
+      <div class="topbar-item">Capsuleer <b id="pilot-name">PLACEHOLDER_NAME</b></div>
+      <div class="topbar-item">Node <b>ORE-7-ALPHA</b></div>
+      <div class="topbar-warn">Unsanctioned space</div>
+    </div>
+  </header>
+
+  <div class="accent-bar"><div class="accent-bar-fill"></div></div>
+
+  <nav class="sitenav">
+    <a href="index.html" class="active">Field log</a>
+    <a href="dossier.html">Pilot dossier</a>
+  </nav>
+
+  <div class="site-body">
+    <aside class="sidebar">
+      <div class="sidebar-label">Recent entries</div>
+      <div id="sidebar-entries"></div>
+
+      <hr class="sidebar-divider">
+
+      <div class="sidebar-label">Active ship</div>
+      <div class="ship-panel">
+        <div class="ship-name">Venture-class</div>
+        <div class="ship-class">ORE Mining Frigate</div>
+        <div class="cargo-label">Ore hold</div>
+        <div class="cargo-bar"><div class="cargo-bar-fill" style="width:0%"></div></div>
+        <div class="cargo-reading">— / 5,000 m³</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="entry-header">
+        <div class="entry-meta-row">
+          <div class="meta-item">
+            <span class="meta-label">Status // </span>
+            <span class="meta-value" id="entry-count">Loading...</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Last entry // </span>
+            <span class="meta-value" id="last-entry-date">—</span>
+          </div>
+        </div>
+        <h1 class="entry-heading">Capsuleer field log<span class="cursor"></span></h1>
+      </div>
+
+      <div id="entry-list" class="entry-list"></div>
+    </main>
+  </div>
+
+  <footer class="sitefooter">
+    <div class="footer-left">O.R.E. field operations terminal // unauthorized access prosecuted under interstellar law</div>
+    <div class="footer-right" id="footer-count">Entries: —</div>
+  </footer>
+
+  <script>
+    fetch('entries.json')
+      .then(r => r.json())
+      .then(entries => {
+        const sorted = [...entries].sort((a, b) => b.id - a.id);
+
+        document.getElementById('entry-count').textContent =
+          sorted.length + (sorted.length === 1 ? ' entry logged' : ' entries logged');
+        document.getElementById('last-entry-date').textContent =
+          sorted.length ? sorted[0].date : '—';
+        document.getElementById('footer-count').textContent =
+          'Entries: ' + sorted.length;
+
+        const sidebar = document.getElementById('sidebar-entries');
+        sorted.slice(0, 6).forEach(e => {
+          const a = document.createElement('a');
+          a.className = 'sidebar-entry';
+          a.href = 'entry.html?id=' + e.id;
+          a.innerHTML = `
+            <div class="entry-date">${e.date}</div>
+            <div class="entry-title">${e.title}</div>
+          `;
+          sidebar.appendChild(a);
+        });
+
+        const list = document.getElementById('entry-list');
+        if (sorted.length === 0) {
+          list.innerHTML = '<div class="empty-state">No entries logged yet.</div>';
+          return;
+        }
+        sorted.forEach(e => {
+          const preview = e.body && e.body.length ? e.body[0] : '';
+          const a = document.createElement('a');
+          a.className = 'entry-list-item';
+          a.href = 'entry.html?id=' + e.id;
+          a.innerHTML = `
+            <div class="entry-list-date">${e.date}</div>
+            <div class="entry-list-title">${e.title}</div>
+            <div class="entry-list-system">${e.system} // ${e.sec}</div>
+            <div class="entry-list-preview">${preview}</div>
+          `;
+          list.appendChild(a);
+        });
+      })
+      .catch(() => {
+        document.getElementById('entry-list').innerHTML =
+          '<div class="empty-state">Could not load entries. Check entries.json.</div>';
+      });
+  </script>
+</body>
+</html>
